@@ -3,105 +3,247 @@ import streamlit as st
 import pandas as pd
 import joblib
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+# =========================================================
+# 1. PAGE CONFIGURATION
+# =========================================================
+
 st.set_page_config(
     page_title="Credit Risk Intelligence",
     page_icon="🏦",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
-# --------------------------------------------------
-# PROFESSIONAL DASHBOARD DESIGN
-# --------------------------------------------------
+# =========================================================
+# 2. PROFESSIONAL DESIGN SYSTEM
+# =========================================================
+
 st.markdown("""
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'DM Sans', sans-serif;
+    }
+
     .stApp {
-        background-color: #F4F7FB;
+        background: #F4F7FB;
+        color: #172B45;
     }
+
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-        max-width: 1400px;
+        max-width: 1450px;
+        padding: 2rem 3rem 2rem 3rem;
     }
-    h1, h2, h3 {
-        color: #142B49;
+
+    #MainMenu, footer {
+        visibility: hidden;
     }
+
+    header {
+        background: transparent !important;
+    }
+
     .hero {
-        background: linear-gradient(120deg, #142B49, #245B72);
-        padding: 28px;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 22px;
+        background: linear-gradient(115deg, #10243E 0%, #173F5F 60%, #176B72 100%);
+        padding: 34px 38px;
+        border-radius: 18px;
+        margin-bottom: 24px;
+        box-shadow: 0 8px 28px rgba(16, 36, 62, 0.13);
     }
+
+    .hero-eyebrow {
+        color: #9ED9D3;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
     .hero h1 {
-        color: white;
-        margin-bottom: 5px;
+        color: #FFFFFF !important;
+        font-size: 34px !important;
+        font-weight: 800 !important;
+        margin: 10px 0 7px 0 !important;
     }
-    .hero p {
-        color: #DCEAF3;
-        margin-bottom: 0;
+
+    .hero-subtitle {
+        color: #D6E4EF;
+        font-size: 15px;
+        margin: 0;
     }
-    .note {
-        background: #E8F1F7;
-        border-left: 5px solid #247BA0;
-        padding: 14px;
-        border-radius: 8px;
-        color: #18344D;
+
+    .hero-meta {
+        color: #B5CDD9;
+        font-size: 12px;
+        margin-top: 18px;
     }
+
+    .section-heading {
+        color: #17324F;
+        font-size: 21px;
+        font-weight: 700;
+        margin: 12px 0 5px 0;
+    }
+
+    .section-caption {
+        color: #718096;
+        font-size: 13px;
+        margin-bottom: 18px;
+    }
+
     div[data-testid="stMetric"] {
-        background: white;
-        border: 1px solid #E1E8F0;
-        padding: 16px;
-        border-radius: 12px;
+        background: #FFFFFF;
+        border: 1px solid #E5EBF2;
+        border-radius: 13px;
+        padding: 17px 18px;
+        box-shadow: 0 3px 12px rgba(25, 48, 75, 0.035);
     }
-    div.stButton > button,
-    div.stFormSubmitButton > button {
-        background-color: #176B68;
-        color: white;
-        border-radius: 8px;
-        border: none;
-        padding: 10px 22px;
+
+    div[data-testid="stMetricLabel"] {
+        color: #718096;
+        font-size: 12px;
         font-weight: 600;
     }
+
+    div[data-testid="stMetricValue"] {
+        color: #17324F;
+        font-weight: 800;
+    }
+
+    div[data-testid="stForm"] {
+        background: #FFFFFF;
+        border: 1px solid #E5EBF2;
+        border-radius: 15px;
+        padding: 22px;
+    }
+
+    div[data-testid="stSelectbox"] label,
+    div[data-testid="stNumberInput"] label {
+        color: #344A62;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    div.stButton > button,
+    div.stFormSubmitButton > button {
+        background: #176B68;
+        color: white;
+        border: 0;
+        border-radius: 9px;
+        padding: 12px 20px;
+        font-weight: 700;
+        min-height: 45px;
+    }
+
     div.stButton > button:hover,
     div.stFormSubmitButton > button:hover {
-        background-color: #125653;
+        background: #125653;
         color: white;
+        border: 0;
+    }
+
+    .result-panel {
+        background: #FFFFFF;
+        border: 1px solid #E2EAF1;
+        border-radius: 16px;
+        padding: 25px;
+        margin-top: 20px;
+    }
+
+    .result-label {
+        color: #718096;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .result-score {
+        color: #17324F;
+        font-size: 42px;
+        font-weight: 800;
+        margin: 7px 0;
+    }
+
+    .result-description {
+        color: #718096;
+        font-size: 13px;
+    }
+
+    .status-review {
+        background: #FFF5E8;
+        color: #A45A13;
+        border: 1px solid #F5D7AD;
+        border-radius: 9px;
+        padding: 12px 15px;
+        font-weight: 700;
+    }
+
+    .status-low {
+        background: #EAF6F1;
+        color: #176B54;
+        border: 1px solid #C6E6D8;
+        border-radius: 9px;
+        padding: 12px 15px;
+        font-weight: 700;
+    }
+
+    .notice {
+        background: #EAF1F7;
+        border-left: 4px solid #3C7D9B;
+        padding: 12px 16px;
+        border-radius: 7px;
+        color: #34516A;
+        font-size: 12px;
+        margin-top: 14px;
+    }
+
+    .footer {
+        color: #8492A3;
+        font-size: 11px;
+        text-align: center;
+        padding: 22px 0 5px 0;
+    }
+
+    div[data-testid="stTabs"] button {
+        font-weight: 700;
+    }
+
+    hr {
+        border-color: #E2EAF1;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# CATEGORY LABELS
-# Original codes are preserved for model prediction.
-# Descriptions are based on german.doc.
-# --------------------------------------------------
+# =========================================================
+# 3. CATEGORY LABELS
+# Original codes are passed to the model internally.
+# =========================================================
+
 categories = {
     "checking_account": {
         "A11": "Overdrawn account (below 0 DM)",
-        "A12": "Balance from 0 to below 200 DM",
-        "A13": "Balance of 200 DM or more / salary assignment",
+        "A12": "0 to below 200 DM",
+        "A13": "200 DM or more / salary assignment",
         "A14": "No checking account"
     },
     "credit_history": {
-        "A30": "No previous credits / all paid back duly",
-        "A31": "All credits at this bank paid back duly",
-        "A32": "Existing credits paid back duly so far",
-        "A33": "Delay in paying off in the past",
-        "A34": "Critical account / other credits existing"
+        "A30": "No previous credits / all paid back",
+        "A31": "All credits at this bank paid back",
+        "A32": "Existing credits paid back so far",
+        "A33": "Payment delays in the past",
+        "A34": "Critical account / other credits"
     },
     "purpose": {
         "A40": "New car",
         "A41": "Used car",
-        "A42": "Furniture or equipment",
-        "A43": "Radio or television",
+        "A42": "Furniture / equipment",
+        "A43": "Radio / television",
         "A44": "Domestic appliances",
         "A45": "Repairs",
         "A46": "Education",
-        "A47": "Vacation (dataset label)",
+        "A47": "Vacation (dataset category)",
         "A48": "Retraining",
         "A49": "Business",
         "A410": "Other purposes"
@@ -134,7 +276,7 @@ categories = {
     },
     "property": {
         "A121": "Real estate",
-        "A122": "Building society savings / life insurance",
+        "A122": "Savings agreement / life insurance",
         "A123": "Car or other property",
         "A124": "Unknown / no property"
     },
@@ -164,186 +306,165 @@ categories = {
     }
 }
 
-# --------------------------------------------------
-# MODEL LOADING
-# --------------------------------------------------
+# =========================================================
+# 4. MODEL LOADING
+# =========================================================
+
 @st.cache_resource
 def load_model():
     return joblib.load("credit_risk_model.pkl")
 
-
 try:
     model = load_model()
-except Exception as error:
+except Exception:
     st.error(
-        "The model could not be loaded. "
-        "Please check that credit_risk_model.pkl "
-        "is present in the GitHub repository."
+        "Unable to load the saved model. "
+        "Please check the model file and package versions."
     )
     st.stop()
 
-# --------------------------------------------------
-# HEADER
-# --------------------------------------------------
+# =========================================================
+# 5. HEADER
+# =========================================================
+
 st.markdown("""
 <div class="hero">
-    <h1>🏦 Credit Risk Intelligence</h1>
-    <p>Machine Learning Based Credit Risk Assessment</p>
-    <p> MBA Business Analytics Capstone | Logistic Regression | German Credit Dataset</p>
+    <div class="hero-eyebrow">MBA Business Analytics · IILM</div>
+    <h1>Credit Risk Intelligence</h1>
+    <p class="hero-subtitle">
+        An analytical decision-support interface for historical
+        credit risk classification.
+    </p>
+    <div class="hero-meta">
+        LOGISTIC REGRESSION &nbsp; • &nbsp;
+        GERMAN CREDIT DATASET &nbsp; • &nbsp;
+        MACHINE LEARNING
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown("""
-<div class="note">
-<b>Research prototype:</b> This application estimates the historical
-bad-credit classification associated with an applicant profile.
-It is intended for educational and analytical purposes only.
-It is not a lending approval or rejection system.
-</div>
-""", unsafe_allow_html=True)
+# =========================================================
+# 6. EXECUTIVE KPI STRIP
+# =========================================================
 
-# --------------------------------------------------
-# SIDEBAR
-# --------------------------------------------------
-with st.sidebar:
-    st.title("🏦 Project Information")
-    st.write("**Project:** Credit Default Risk Scorecard")
-    st.write("**Model:** Logistic Regression")
-    st.write("**Dataset:** German Credit")
-    st.write("**Observations:** 1,000")
-    st.write("**Predictor variables:** 20")
-    st.divider()
-    st.caption("MBA Business Analytics Capstone Project")
-    st.caption("IILM University")
+k1, k2, k3, k4 = st.columns(4)
 
-# --------------------------------------------------
-# DASHBOARD TABS
-# --------------------------------------------------
-tab1, tab2, tab3 = st.tabs([
-    "👤 Applicant Assessment",
-    "📊 Model Insights",
-    "⚖️ Methodology & Responsible AI"
+k1.metric("Dataset observations", "1,000")
+k2.metric("Model predictors", "20")
+k3.metric("Test ROC-AUC", "0.804")
+k4.metric("Candidate threshold", "10%")
+
+st.markdown(
+    '<div class="notice">Educational research prototype. '
+    'The model estimates a historical credit classification; '
+    'it does not approve or reject loan applications.</div>',
+    unsafe_allow_html=True
+)
+
+st.write("")
+
+# =========================================================
+# 7. MAIN NAVIGATION
+# =========================================================
+
+tab1, tab2 = st.tabs([
+    "  Applicant Assessment  ",
+    "  Model Performance  "
 ])
 
-# --------------------------------------------------
-# TAB 1: APPLICANT ASSESSMENT
-# --------------------------------------------------
+# =========================================================
+# 8. APPLICANT ASSESSMENT
+# =========================================================
+
 with tab1:
-    st.header("Applicant Risk Assessment")
-    st.write(
-        "Enter the applicant's information below to estimate "
-        "the probability of the historical bad-risk class."
+
+    st.markdown(
+        '<div class="section-heading">Applicant Assessment</div>',
+        unsafe_allow_html=True
     )
 
-    with st.form("applicant_form"):
-        col1, col2 = st.columns(2)
+    st.markdown(
+        '<div class="section-caption">Enter the applicant profile '
+        'to calculate the model-estimated probability of the '
+        'historical bad-risk class.</div>',
+        unsafe_allow_html=True
+    )
 
-        with col1:
-            st.subheader("Financial Information")
+    def category_input(label, field):
+        codes = list(categories[field].keys())
+        return st.selectbox(
+            label,
+            codes,
+            format_func=lambda code:
+                categories[field][code]
+        )
 
-            checking_account = st.selectbox(
-                "Checking account",
-                list(categories["checking_account"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['checking_account'][x]}"
-                )
+    with st.form("credit_application_form"):
+
+        left, right = st.columns(2, gap="large")
+
+        with left:
+            st.subheader("Financial Profile")
+
+            checking_account = category_input(
+                "Checking account", "checking_account"
             )
 
             duration = st.number_input(
-                "Loan duration (months)", 1, 100, 24
+                "Loan duration (months)",
+                min_value=1, max_value=100, value=24
             )
 
-            credit_history = st.selectbox(
-                "Credit history",
-                list(categories["credit_history"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['credit_history'][x]}"
-                )
+            credit_history = category_input(
+                "Credit history", "credit_history"
             )
 
-            purpose = st.selectbox(
-                "Loan purpose",
-                list(categories["purpose"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['purpose'][x]}"
-                )
+            purpose = category_input(
+                "Loan purpose", "purpose"
             )
 
             credit_amount = st.number_input(
-                "Credit amount (DM)", 1, 100000, 3000
+                "Credit amount (DM)",
+                min_value=1, max_value=100000, value=3000
             )
 
-            savings_account = st.selectbox(
-                "Savings account",
-                list(categories["savings_account"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['savings_account'][x]}"
-                )
+            savings_account = category_input(
+                "Savings account", "savings_account"
             )
 
-            employment = st.selectbox(
-                "Employment duration",
-                list(categories["employment"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['employment'][x]}"
-                )
+            employment = category_input(
+                "Employment duration", "employment"
             )
 
             installment_rate = st.selectbox(
-                "Installment rate (1–4)",
+                "Installment rate category",
                 [1, 2, 3, 4]
             )
 
-            personal_status = st.selectbox(
-                "Personal status and sex",
-                list(categories["personal_status"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['personal_status'][x]}"
-                )
+            other_installment_plans = category_input(
+                "Other installment plans",
+                "other_installment_plans"
             )
 
-            other_debtors = st.selectbox(
-                "Other debtors / guarantors",
-                list(categories["other_debtors"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['other_debtors'][x]}"
-                )
-            )
-
-        with col2:
-            st.subheader("Personal & Credit Profile")
+        with right:
+            st.subheader("Applicant Profile")
 
             residence_since = st.selectbox(
                 "Years at present residence (category)",
                 [1, 2, 3, 4]
             )
 
-            property_type = st.selectbox(
-                "Property",
-                list(categories["property"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['property'][x]}"
-                )
+            property_type = category_input(
+                "Property", "property"
             )
 
             age = st.number_input(
-                "Age (years)", 18, 100, 35
+                "Age (years)",
+                min_value=18, max_value=100, value=35
             )
 
-            other_installment_plans = st.selectbox(
-                "Other installment plans",
-                list(categories["other_installment_plans"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['other_installment_plans'][x]}"
-                )
-            )
-
-            housing = st.selectbox(
-                "Housing",
-                list(categories["housing"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['housing'][x]}"
-                )
+            housing = category_input(
+                "Housing", "housing"
             )
 
             existing_credits = st.selectbox(
@@ -351,12 +472,8 @@ with tab1:
                 [1, 2, 3, 4]
             )
 
-            job = st.selectbox(
-                "Job category",
-                list(categories["job"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['job'][x]}"
-                )
+            job = category_input(
+                "Job category", "job"
             )
 
             liable_people = st.selectbox(
@@ -364,20 +481,23 @@ with tab1:
                 [1, 2]
             )
 
-            telephone = st.selectbox(
-                "Telephone",
-                list(categories["telephone"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['telephone'][x]}"
-                )
+            telephone = category_input(
+                "Telephone", "telephone"
             )
 
-            foreign_worker = st.selectbox(
+            other_debtors = category_input(
+                "Other debtors / guarantors",
+                "other_debtors"
+            )
+
+            personal_status = category_input(
+                "Personal status and sex",
+                "personal_status"
+            )
+
+            foreign_worker = category_input(
                 "Foreign worker category",
-                list(categories["foreign_worker"]),
-                format_func=lambda x: (
-                    f"{x} — {categories['foreign_worker'][x]}"
-                )
+                "foreign_worker"
             )
 
         submitted = st.form_submit_button(
@@ -386,6 +506,7 @@ with tab1:
         )
 
     if submitted:
+
         applicant = pd.DataFrame([{
             "checking_account": checking_account,
             "duration": duration,
@@ -411,87 +532,131 @@ with tab1:
 
         try:
             probabilities = model.predict_proba(applicant)[0]
+            model_classes = list(model.classes_)
 
-            # Confirm that the model's positive class is class 1.
-            classes = list(model.classes_)
-            if 1 not in classes:
+            if 1 not in model_classes:
                 st.error(
-                    "The saved model does not contain the expected "
-                    "bad-risk class (1). Please verify model training."
+                    "Expected historical bad-risk class 1 "
+                    "was not found in the saved model."
                 )
             else:
-                probability = float(probabilities[classes.index(1)])
-                threshold = 0.10
-
-                st.divider()
-                st.subheader("Risk Assessment Result")
-
-                result_col1, result_col2 = st.columns(2)
-
-                with result_col1:
-                    st.metric(
-                        "Estimated bad-risk probability",
-                        f"{probability:.1%}"
-                    )
-                    st.progress(probability)
-
-                with result_col2:
-                    st.metric(
-                        "Candidate review threshold",
-                        "10%"
-                    )
-                    if probability >= threshold:
-                        st.warning("Further review recommended")
-                    else:
-                        st.success("Below candidate review threshold")
-
-                if probability >= threshold:
-                    st.warning(
-                        "The estimated probability is at or above "
-                        "the candidate threshold. This profile should "
-                        "not be automatically rejected."
-                    )
-                else:
-                    st.info(
-                        "The estimated probability is below the "
-                        "candidate threshold. This is not an approval."
-                    )
-
-                st.caption(
-                    "The threshold is a research candidate based on "
-                    "assumed error costs. It requires independent "
-                    "validation before any operational use."
+                probability = float(
+                    probabilities[model_classes.index(1)]
                 )
 
-                with st.expander("View submitted applicant data"):
-                    st.dataframe(applicant, use_container_width=True)
+                threshold = 0.10
+
+                st.markdown(
+                    '<div class="result-panel">',
+                    unsafe_allow_html=True
+                )
+
+                st.markdown(
+                    '<div class="result-label">'
+                    'MODEL RISK ESTIMATE</div>',
+                    unsafe_allow_html=True
+                )
+
+                st.markdown(
+                    f'<div class="result-score">'
+                    f'{probability:.1%}</div>',
+                    unsafe_allow_html=True
+                )
+
+                st.caption(
+                    "Estimated probability of the historical "
+                    "bad-risk class"
+                )
+
+                st.progress(probability)
+
+                if probability >= threshold:
+                    st.markdown(
+                        '<div class="status-review">'
+                        'Further review recommended'
+                        '</div>',
+                        unsafe_allow_html=True
+                    )
+                else:
+                    st.markdown(
+                        '<div class="status-low">'
+                        'Below the candidate review threshold'
+                        '</div>',
+                        unsafe_allow_html=True
+                    )
+
+                st.write("")
+                a, b = st.columns(2)
+
+                a.metric(
+                    "Estimated bad-risk probability",
+                    f"{probability:.1%}"
+                )
+
+                b.metric(
+                    "Candidate review threshold",
+                    "10.0%"
+                )
+
+                st.markdown(
+                    '</div>',
+                    unsafe_allow_html=True
+                )
+
+                st.caption(
+                    "The 10% threshold is a research candidate "
+                    "based on assumed error costs. It is not an "
+                    "automatic lending rule or approval decision."
+                )
+
+                with st.expander("View applicant input summary"):
+                    readable = applicant.copy()
+
+                    for field, mapping in categories.items():
+                        if field in readable.columns:
+                            readable[field] = readable[field].map(
+                                mapping
+                            )
+
+                    st.dataframe(
+                        readable,
+                        use_container_width=True,
+                        hide_index=True
+                    )
 
         except Exception:
             st.error(
-                "Prediction could not be completed. "
-                "Please check the input fields and saved model."
+                "Prediction failed. Please check the saved model, "
+                "input columns and package compatibility."
             )
 
-# --------------------------------------------------
-# TAB 2: MODEL INSIGHTS
-# --------------------------------------------------
-with tab2:
-    st.header("Model Performance & Business Insights")
+# =========================================================
+# 9. MODEL PERFORMANCE
+# =========================================================
 
-    st.write(
-        "The following figures are from the project's previously "
-        "reported held-out test evaluation. They are evaluation "
-        "results, not predictions for the applicant currently entered."
+with tab2:
+
+    st.markdown(
+        '<div class="section-heading">Model Performance</div>',
+        unsafe_allow_html=True
     )
 
-    metric1, metric2, metric3 = st.columns(3)
+    st.markdown(
+        '<div class="section-caption">Reported held-out test '
+        'results and the business-cost comparison from the '
+        'project analysis.</div>',
+        unsafe_allow_html=True
+    )
 
-    metric1.metric("Test ROC-AUC", "0.804")
-    metric2.metric("Test applicants", "200")
-    metric3.metric("Historical bad-risk share", "30%")
+    p1, p2, p3 = st.columns(3)
+
+    p1.metric("ROC-AUC", "0.804")
+    p2.metric("Recall at 10%", "90%")
+    p3.metric("Reported cost reduction", "20.51%")
 
     st.divider()
-    st.subheader("Threshold Comparison")
+
+    st.subheader("Business Threshold Comparison")
 
     comparison = pd.DataFrame({
         "Threshold": ["50%", "10%"],
@@ -506,112 +671,59 @@ with tab2:
         hide_index=True
     )
 
-    chart_data = comparison.set_index("Threshold")[
-        ["False positives", "False negatives"]
-    ]
+    chart_left, chart_right = st.columns(2)
 
-    st.write("**False-positive and false-negative comparison**")
-    st.bar_chart(chart_data)
+    with chart_left:
+        st.write("**Classification errors**")
 
-    cost_data = pd.DataFrame({
-        "Threshold": ["50%", "10%"],
-        "Cost": [156, 124]
-    }).set_index("Threshold")
+        error_chart = comparison.set_index("Threshold")[
+            ["False positives", "False negatives"]
+        ]
 
-    st.write("**Assumed business error cost**")
-    st.bar_chart(cost_data)
+        st.bar_chart(error_chart)
 
-    st.info(
-        "The 10% candidate threshold reduced the reported test "
-        "error cost from 156 to 124 (20.51%) under the assumed "
-        "costs: 1 unit for a false positive and 5 units for a "
-        "false negative. However, false positives increased "
-        "from 16 to 94. This means substantially more good-risk "
-        "applicants would be flagged for further review."
-    )
+    with chart_right:
+        st.write("**Assumed business error cost**")
 
-    st.subheader("Interpretation")
-    st.write(
-        "- ROC-AUC of 0.804 indicates the model's ability to rank "
-        "good-risk and bad-risk cases in the test sample."
-    )
-    st.write(
-        "- A lower threshold increases bad-risk recall but also "
-        "increases false positives."
-    )
-    st.write(
-        "- Threshold selection depends on business costs and "
-        "requires review by decision-makers."
-    )
+        cost_chart = comparison.set_index("Threshold")[
+            ["Assumed error cost"]
+        ]
 
-# --------------------------------------------------
-# TAB 3: METHODOLOGY & RESPONSIBLE AI
-# --------------------------------------------------
-with tab3:
-    st.header("Methodology")
-
-    st.write("**Dataset:** German Credit dataset")
-    st.write("**Observations:** 1,000")
-    st.write("**Predictor variables:** 20")
-    st.write("**Model:** Logistic Regression")
-    st.write("**Evaluation metric:** ROC-AUC")
-    st.write("**Candidate threshold:** 10%")
+        st.bar_chart(cost_chart)
 
     st.divider()
-    st.subheader("Target Variable")
+
+    st.subheader("Business Interpretation")
 
     st.write(
-        "The original dataset records two historical credit "
-        "classification labels: Good (1) and Bad (2). In the "
-        "project, these were mapped to 0 and 1 respectively."
+        "The candidate 10% threshold reduced the reported "
+        "test error cost from 156 to 124 under the project's "
+        "assumed error costs."
     )
 
     st.warning(
-        "The target is a historical credit classification. "
-        "It is not a verified future-default outcome over a "
-        "defined time period."
+        "The lower threshold also increased false positives "
+        "from 16 to 94. This means substantially more good-risk "
+        "applicants would be flagged for review. Threshold "
+        "selection involves a business trade-off."
     )
 
-    st.divider()
-    st.subheader("Responsible AI & Limitations")
-
-    st.markdown("""
-    - **Historical bias:** The model may reproduce patterns and
-      biases present in the original dataset.
-    - **Sensitive attributes:** Personal status/sex and foreign
-      worker information appear in the dataset and raise fairness
-      concerns.
-    - **Human oversight:** The result must not make automatic
-      lending decisions.
-    - **External validity:** The dataset is historical and may
-      not represent current applicants or lending conditions.
-    - **Independent validation:** Further testing, fairness
-      assessment and governance are required before operational use.
-    - **Privacy:** Do not enter real customer personal or
-      confidential financial information into this research prototype.
-    """)
-
-    st.divider()
-    st.subheader("Project Disclaimer")
-
-    st.write(
-        "This application is an educational MBA Business Analytics "
-        "capstone prototype. It is not a regulated credit scoring "
-        "product, a financial recommendation, or a substitute for "
-        "professional underwriting."
+    st.caption(
+        "Reported results are from the project's earlier "
+        "evaluation. They should be checked against the final "
+        "notebook before formal submission."
     )
 
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-st.divider()
+# =========================================================
+# 10. FOOTER
+# =========================================================
 
-st.caption(
-    "Credit Risk Intelligence | MBA Business Analytics Capstone | "
-    "IILM University"
-)
-
-st.caption(
-    "Research prototype only • Historical classification data • "
-    "Human review required"
-)
+st.markdown("""
+<div class="footer">
+    CREDIT RISK INTELLIGENCE &nbsp; | &nbsp;
+    MBA BUSINESS ANALYTICS CAPSTONE &nbsp; | &nbsp;
+    IILM UNIVERSITY
+    <br>
+    Educational research prototype · Human review required
+</div>
+""", unsafe_allow_html=True)
