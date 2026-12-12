@@ -1,0 +1,9 @@
+{
+  "selected_threshold": 0.1,
+  "cost_false_positive": 1,
+  "cost_false_negative": 5,
+  "target_definition": "historical_bad_risk: 1=historical bad-risk, 0=historical good-risk",
+  "dataset": "UCI German Credit",
+  "scikit_learn_version": "1.6.1",
+  "random_state": 42
+}
