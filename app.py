@@ -31,6 +31,8 @@ except Exception:
 THRESHOLD = float(MODEL_CONFIG.get("selected_threshold", 0.10))
 COST_FP = int(MODEL_CONFIG.get("cost_false_positive", 1))
 COST_FN = int(MODEL_CONFIG.get("cost_false_negative", 5))
+T0 = f"{THRESHOLD:.0%}"    # e.g. "10%"
+T1 = f"{THRESHOLD:.1%}"    # e.g. "10.0%"
 
 COLUMNS = [
     "checking_account", "duration", "credit_history", "purpose",
@@ -120,6 +122,18 @@ def confusion_counts(y_true, y_pred):
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     return int(tn), int(fp), int(fn), int(tp)
 
+def known_codes(field):
+    """Codes offered in the form: only categories the model was trained on.
+    (A47 'Vacation' and A95 'Female: single' never occur in german.data, so the model has no coefficient for them.)"""
+    try:
+        pre = model.named_steps["preprocessing"]
+        enc = pre.named_transformers_["categorical"]
+        cols = list(pre.transformers_[0][2])
+        seen = set(enc.categories_[cols.index(field)])
+        return [c for c in LABELS[field] if c in seen]
+    except Exception:
+        return list(LABELS[field])
+
 # ----------------------------- Load assets -----------------------------
 if not MODEL_PATH.exists():
     st.error("Model file not found. Add credit_risk_model.pkl beside app.py in your GitHub repository.")
@@ -196,13 +210,13 @@ if evaluation:
     a.metric("Dataset observations", f"{evaluation['n']:,}")
     b.metric("Model predictors", "20")
     c.metric("Held-out ROC-AUC", f"{evaluation['auc']:.3f}")
-    d.metric("Candidate review threshold", "10%")
+    d.metric("Candidate review threshold", T0)
 else:
     a,b,c,d = st.columns(4)
     a.metric("Dataset observations", "1,000")
     b.metric("Model predictors", "20")
     c.metric("Reported ROC-AUC", "0.804")
-    d.metric("Candidate review threshold", "10%")
+    d.metric("Candidate review threshold", T0)
 
 st.markdown('<div class="note">Educational prototype only. The model estimates membership in a historical bad-risk class in the German Credit dataset. It does not establish future default probability, determine creditworthiness, or make lending decisions.</div>', unsafe_allow_html=True)
 
@@ -221,16 +235,16 @@ with tabs[0]:
         st.markdown("#### Project outputs")
         st.markdown("- Cleaned and documented dataset\n- Exploratory data analysis\n- Logistic Regression score model\n- Threshold and assumed error-cost comparison\n- Interactive applicant assessment")
     with right:
-        st.markdown('<div class="card"><div class="card-kicker">Candidate operating point</div><div class="card-value">10%</div><div class="card-copy">Probability threshold used to flag records for further review in the project analysis.</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="card"><div class="card-kicker">Candidate operating point</div><div class="card-value">{T0}</div><div class="card-copy">Probability threshold used to flag records for further review in the project analysis.</div></div>', unsafe_allow_html=True)
         st.markdown('<div class="card"><div class="card-kicker">Model discrimination</div><div class="card-value">0.804</div><div class="card-copy">Previously reported ROC-AUC. Recalculated from the saved model and dataset when available.</div></div>', unsafe_allow_html=True)
     st.markdown("#### Key findings")
     if evaluation:
         reduction = (evaluation['cost50'] - evaluation['cost10']) / evaluation['cost50'] * 100 if evaluation['cost50'] else 0
-        x,y,z = st.columns(3)
-        x.metric("ROC-AUC", f"{evaluation['auc']:.3f}", help="Measures ranking/discrimination, not calibration.")
-        y.metric("Cost at 50%", f"{evaluation['cost50']}", help="Relative units under FP=1 and FN=5.")
-        z.metric("Cost at 10%", f"{evaluation['cost10']}", delta=f"{reduction:.1f}% vs 50%" if reduction >= 0 else f"{reduction:.1f}% vs 50%", delta_color="normal")
-        st.write(f"At the candidate 10% threshold, the held-out test set has {evaluation['fp10'] if 'fp10' in evaluation else evaluation['cm10'][1]} false positives and {evaluation['cm10'][2]} false negatives. The lower threshold catches more bad-risk records but sends more good-risk records to review.")
+        k1,k2,k3 = st.columns(3)
+        k1.metric("ROC-AUC", f"{evaluation['auc']:.3f}", help="Measures ranking/discrimination, not calibration.")
+        k2.metric("Cost at 50%", f"{evaluation['cost50']}", help="Relative units under FP=1 and FN=5.")
+        k3.metric(f"Cost at {T0}", f"{evaluation['cost10']}", delta=f"{reduction:.1f}% vs 50%", delta_color="normal")
+        st.write(f"At the candidate {T0} threshold, the held-out test set has {evaluation['cm10'][1]} false positives and {evaluation['cm10'][2]} false negatives. The lower threshold catches more bad-risk records but sends more good-risk records to review.")
     else:
         st.write("The project analysis reported ROC-AUC 0.804 and a lower assumed error cost at 10% than at 50%. Add german.data beside app.py to calculate these metrics dynamically.")
     st.markdown('<div class="warning">Interpret the score as a model output for the dataset’s historical class label, not as a calibrated probability of future loan default. The threshold is illustrative and depends on assumed error costs.</div>', unsafe_allow_html=True)
@@ -257,7 +271,7 @@ with tabs[1]:
             numeric = pd.to_numeric(series, errors="coerce").dropna()
             counts, edges = np.histogram(numeric, bins=bins)
             labels = [
-                f"{number_format.format(edges[i])}–{number_format.format(edges[i + 1])}"
+                f"{i + 1:02d}. {number_format.format(edges[i])}–{number_format.format(edges[i + 1])}"
                 for i in range(len(edges) - 1)
             ]
             return pd.DataFrame({"Applicants": counts}, index=labels)
@@ -285,15 +299,14 @@ with tabs[1]:
             st.caption("Applicant age ranges are shown in years.")
         with c4:
             st.markdown("#### Checking account category")
-            checking_counts = (
-                df["checking_account"].value_counts()
-                .rename_axis("Account category")
-                .to_frame("Applicants")
-            )
+            order = list(LABELS["checking_account"])
+            checking_counts = df["checking_account"].value_counts().reindex(order).fillna(0).astype(int)
+            checking_counts.index = [f"{i + 1}. {LABELS['checking_account'][c]}" for i, c in enumerate(order)]
+            checking_counts = checking_counts.to_frame("Applicants")
             st.bar_chart(checking_counts, y="Applicants", height=320)
         st.markdown("#### Data quality")
         quality = pd.DataFrame({"Check":["Missing values","Duplicate rows","Rows","Categorical predictors","Numeric predictors"],"Result":[int(df[FEATURES].isna().sum().sum()),int(df.duplicated(subset=FEATURES).sum()),len(df),int(df[FEATURES].select_dtypes(include="object").shape[1]),int(df[FEATURES].select_dtypes(include="number").shape[1])]})
-        st.dataframe(quality, use_container_width=True, hide_index=True)
+        st.dataframe(quality, width="stretch", hide_index=True)
         st.caption("The displayed bins are descriptive groupings for visualisation, not model features or decision thresholds.")
 
 # TAB 3: MODEL PERFORMANCE
@@ -312,15 +325,15 @@ with tabs[2]:
         st.markdown("#### Confusion matrix · baseline threshold 50%")
         tn,fp,fn,tp = evaluation["cm50"]
         cm = pd.DataFrame([[tn,fp],[fn,tp]], index=["Actual good-risk", "Actual bad-risk"], columns=["Predicted good-risk", "Predicted bad-risk"])
-        st.dataframe(cm, use_container_width=True)
+        st.dataframe(cm, width="stretch")
         st.markdown("#### Classification metrics by threshold")
         metric_table = pd.DataFrame([
-            {"Metric":"Accuracy","50% threshold":evaluation["acc50"],"10% threshold":evaluation["acc10"]},
-            {"Metric":"Precision","50% threshold":evaluation["prec50"],"10% threshold":evaluation["prec10"]},
-            {"Metric":"Recall","50% threshold":evaluation["rec50"],"10% threshold":evaluation["rec10"]},
-            {"Metric":"F1-score","50% threshold":evaluation["f150"],"10% threshold":evaluation["f110"]},
+            {"Metric":"Accuracy","50% threshold":evaluation["acc50"],f"{T0} threshold":evaluation["acc10"]},
+            {"Metric":"Precision","50% threshold":evaluation["prec50"],f"{T0} threshold":evaluation["prec10"]},
+            {"Metric":"Recall","50% threshold":evaluation["rec50"],f"{T0} threshold":evaluation["rec10"]},
+            {"Metric":"F1-score","50% threshold":evaluation["f150"],f"{T0} threshold":evaluation["f110"]},
         ])
-        st.dataframe(metric_table.style.format({"50% threshold":"{:.3f}","10% threshold":"{:.3f}"}), use_container_width=True, hide_index=True)
+        st.dataframe(metric_table.style.format({"50% threshold":"{:.3f}",f"{T0} threshold":"{:.3f}"}), width="stretch", hide_index=True)
     else:
         st.info("Performance charts require german.data. The previously reported test ROC-AUC was 0.804; confirm it against your final notebook.")
     st.markdown('<div class="note">ROC-AUC is not the same as accuracy and does not prove that predicted probabilities are calibrated. The test set is held out from model fitting in the notebook workflow.</div>', unsafe_allow_html=True)
@@ -335,17 +348,17 @@ with tabs[3]:
         reduction = (cost50-cost10)/cost50*100 if cost50 else 0
         a,b,c = st.columns(3)
         a.metric("Assumed cost · 50%", f"{cost50} units")
-        b.metric("Assumed cost · 10%", f"{cost10} units")
-        c.metric("Cost change", f"{reduction:.1f}%", delta=f"{reduction:.1f}%" if reduction >= 0 else f"{reduction:.1f}%", delta_color="normal")
+        b.metric(f"Assumed cost · {T0}", f"{cost10} units")
+        c.metric("Cost change", f"{reduction:.1f}%", delta=f"{reduction:.1f}%", delta_color="normal")
         st.markdown("#### Error comparison")
-        err = pd.DataFrame({"False positives":[fp50,fp10],"False negatives":[fn50,fn10]}, index=["50% threshold","10% threshold"])
+        err = pd.DataFrame({"False positives":[fp50,fp10],"False negatives":[fn50,fn10]}, index=["50% threshold",f"{T0} threshold"])
         st.bar_chart(err)
         st.markdown("#### Assumed relative error cost")
-        st.bar_chart(pd.DataFrame({"Cost units":[cost50,cost10]}, index=["50% threshold","10% threshold"]))
-        st.markdown("#### Confusion matrix · candidate 10% threshold")
+        st.bar_chart(pd.DataFrame({"Cost units":[cost50,cost10]}, index=["50% threshold",f"{T0} threshold"]))
+        st.markdown(f"#### Confusion matrix · candidate {T0} threshold")
         cm10 = pd.DataFrame([[tn10,fp10],[fn10,tp10]], index=["Actual good-risk","Actual bad-risk"], columns=["Predicted good-risk","Predicted bad-risk"])
-        st.dataframe(cm10, use_container_width=True)
-        st.markdown('<div class="warning">A 10% threshold can flag many applicants who belong to the good-risk class. It should be interpreted as a possible review trigger, not an automatic rejection rule.</div>', unsafe_allow_html=True)
+        st.dataframe(cm10, width="stretch")
+        st.markdown(f'<div class="warning">A {T0} threshold can flag many applicants who belong to the good-risk class. It should be interpreted as a possible review trigger, not an automatic rejection rule.</div>', unsafe_allow_html=True)
         st.write("Cost assumption used: one relative cost unit for a false positive and five for a false negative. These are project assumptions, not observed bank losses.")
     else:
         st.write("The project notebook reports the following test comparison: 50% threshold: 16 false positives, 28 false negatives, cost 156. 10% threshold: 94 false positives, 6 false negatives, cost 124. These values are based on assumed error weights of 1 and 5.")
@@ -356,18 +369,19 @@ with tabs[3]:
 with tabs[4]:
     section("Applicant Risk Assessment", "Enter an illustrative applicant profile and view the saved model’s estimate for the historical bad-risk class.")
     st.markdown('<div class="note">Use this tool for demonstration only. Some fields describe sensitive or proxy characteristics in the source dataset. They should not be used to make real lending decisions.</div>', unsafe_allow_html=True)
+    st.caption("Inputs are limited to the ranges and categories observed in the training dataset (duration 4–72 months, credit amount 250–20,000 DM, age 19–75).")
     def cat_input(label, field):
-        codes = list(LABELS[field].keys())
+        codes = known_codes(field)
         return st.selectbox(label, codes, format_func=lambda code: LABELS[field][code])
     with st.form("applicant_form"):
         col1,col2 = st.columns(2, gap="large")
         with col1:
             st.markdown("#### Financial information")
             checking_account = cat_input("Checking account", "checking_account")
-            duration = st.number_input("Loan duration (months)", 1, 100, 24)
+            duration = st.number_input("Loan duration (months)", 4, 72, 24)
             credit_history = cat_input("Credit history", "credit_history")
             purpose = cat_input("Loan purpose", "purpose")
-            credit_amount = st.number_input("Credit amount (DM)", 1, 100000, 3000)
+            credit_amount = st.number_input("Credit amount (DM)", 250, 20000, 3000)
             savings_account = cat_input("Savings account", "savings_account")
             employment = cat_input("Employment duration", "employment")
             installment_rate = st.selectbox("Installment rate category", [1,2,3,4], index=1)
@@ -378,14 +392,14 @@ with tabs[4]:
             other_debtors = cat_input("Other debtors / guarantors", "other_debtors")
             residence_since = st.selectbox("Years at present residence (category)", [1,2,3,4], index=2)
             property_type = cat_input("Property", "property")
-            age = st.number_input("Age (years)", 18, 100, 35)
+            age = st.number_input("Age (years)", 19, 75, 35)
             housing = cat_input("Housing", "housing")
             existing_credits = st.selectbox("Existing credits at this bank", [1,2,3,4], index=0)
             job = cat_input("Job category", "job")
             liable_people = st.selectbox("People liable for maintenance", [1,2], index=0)
             telephone = cat_input("Telephone", "telephone")
             foreign_worker = cat_input("Foreign worker category", "foreign_worker")
-        submitted = st.form_submit_button("Calculate illustrative risk estimate", use_container_width=True)
+        submitted = st.form_submit_button("Calculate illustrative risk estimate", width="stretch")
     if submitted:
         applicant = pd.DataFrame([{
             "checking_account":checking_account,"duration":duration,"credit_history":credit_history,
@@ -404,7 +418,7 @@ with tabs[4]:
                 st.metric("Estimated historical bad-risk class probability", f"{probability:.1%}")
                 st.progress(min(max(probability,0.0),1.0))
             with r2:
-                st.metric("Candidate review threshold", "10.0%")
+                st.metric("Candidate review threshold", T1)
                 if probability >= THRESHOLD:
                     st.markdown('<div class="warning"><b>Above candidate threshold</b><br>Further human review would be triggered in this demonstration.</div>', unsafe_allow_html=True)
                 else:
@@ -414,7 +428,7 @@ with tabs[4]:
             for field, mapping in LABELS.items():
                 if field in readable:
                     readable[field] = readable[field].map(mapping)
-            st.dataframe(readable, use_container_width=True, hide_index=True)
+            st.dataframe(readable, width="stretch", hide_index=True)
         except Exception as exc:
             st.error("Prediction could not be completed. Confirm the model file and package versions.")
             st.code(str(exc))
